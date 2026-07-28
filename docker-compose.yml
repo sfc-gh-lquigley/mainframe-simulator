@@ -1,0 +1,119 @@
+version: '3.8'
+
+services:
+  # OpenTelemetry Collector
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    container_name: otel-collector
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    volumes:
+      - ./otel-collector/config.yaml:/etc/otel-collector-config.yaml
+    ports:
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+    environment:
+      - OBSERVE_CUSTOMER_ID=${OBSERVE_CUSTOMER_ID}
+      - OBSERVE_TOKEN=${OBSERVE_TOKEN}
+      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+    networks:
+      - wire-transfer-net
+
+  # Kafka (Redpanda - Kafka API compatible, lighter weight)
+  kafka:
+    image: docker.redpanda.com/redpandadata/redpanda:latest
+    container_name: kafka
+    command:
+      - redpanda
+      - start
+      - --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr internal://kafka:9092,external://localhost:19092
+      - --pandaproxy-addr internal://0.0.0.0:8082,external://0.0.0.0:18082
+      - --schema-registry-addr internal://0.0.0.0:8081,external://0.0.0.0:18081
+      - --mode dev-container
+      - --smp 1
+      - --memory 1G
+    ports:
+      - "19092:19092"  # Kafka API (external)
+      - "18081:18081"  # Schema Registry (external)
+      - "18082:18082"  # Pandaproxy (external)
+    networks:
+      - wire-transfer-net
+
+  # Redis (for account-service cache)
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    networks:
+      - wire-transfer-net
+
+  # Wire Orchestrator
+  wire-orchestrator:
+    build: ./services/wire-orchestrator
+    container_name: wire-orchestrator
+    ports:
+      - "8000:8000"
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_SERVICE_NAME=wire-orchestrator
+      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - SERVICE_NAMESPACE=wire-transfer
+      - AUTH_SERVICE_URL=http://auth-service:8001
+      - FRAUD_SERVICE_URL=http://fraud-service:8002
+      - COMPLIANCE_SERVICE_URL=http://compliance-service:8003
+      - ACCOUNT_SERVICE_URL=http://account-service:8004
+      - PAYMENT_GATEWAY_URL=http://payment-gateway:8006
+      - KAFKA_BROKERS=kafka:9092
+    depends_on:
+      - otel-collector
+      - kafka
+      - auth-service
+      - fraud-service
+    networks:
+      - wire-transfer-net
+
+  # Auth Service
+  auth-service:
+    build: ./services/auth-service
+    container_name: auth-service
+    ports:
+      - "8001:8001"
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_SERVICE_NAME=auth-service
+      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - SERVICE_NAMESPACE=wire-transfer
+    depends_on:
+      - otel-collector
+    networks:
+      - wire-transfer-net
+
+  # Fraud Service
+  fraud-service:
+    build: ./services/fraud-service
+    container_name: fraud-service
+    ports:
+      - "8002:8002"
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_SERVICE_NAME=fraud-service
+      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - SERVICE_NAMESPACE=wire-transfer
+    depends_on:
+      - otel-collector
+    networks:
+      - wire-transfer-net
+
+  # Mainframe API (NO OTel)
+  mainframe-api:
+    build: ./services/mainframe-api
+    container_name: mainframe-api
+    ports:
+      - "8005:8005"
+    networks:
+      - wire-transfer-net
+
+networks:
+  wire-transfer-net:
+    driver: bridge
