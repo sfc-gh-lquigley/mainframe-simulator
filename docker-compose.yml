@@ -105,12 +105,119 @@ services:
     networks:
       - wire-transfer-net
 
+  # Compliance Service
+  compliance-service:
+    build: ./services/compliance-service
+    container_name: compliance-service
+    ports:
+      - "8003:8003"
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_SERVICE_NAME=compliance-service
+      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - SERVICE_NAMESPACE=wire-transfer
+    depends_on:
+      - otel-collector
+    networks:
+      - wire-transfer-net
+
+  # Account Service
+  account-service:
+    build: ./services/account-service
+    container_name: account-service
+    ports:
+      - "8004:8004"
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_SERVICE_NAME=account-service
+      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - SERVICE_NAMESPACE=wire-transfer
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MAINFRAME_URL=http://mainframe-api:8005
+    depends_on:
+      - otel-collector
+      - redis
+      - mainframe-api
+    networks:
+      - wire-transfer-net
+
   # Mainframe API (NO OTel)
   mainframe-api:
     build: ./services/mainframe-api
     container_name: mainframe-api
     ports:
       - "8005:8005"
+    networks:
+      - wire-transfer-net
+
+  # Payment Gateway
+  payment-gateway:
+    build: ./services/payment-gateway
+    container_name: payment-gateway
+    ports:
+      - "8006:8006"
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_SERVICE_NAME=payment-gateway
+      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - SERVICE_NAMESPACE=wire-transfer
+    depends_on:
+      - otel-collector
+    networks:
+      - wire-transfer-net
+
+  # Notification Service (Kafka Consumer)
+  notification-service:
+    build: ./services/notification-service
+    container_name: notification-service
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_SERVICE_NAME=notification-service
+      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - SERVICE_NAMESPACE=wire-transfer
+      - KAFKA_BROKERS=kafka:9092
+      - KAFKA_TOPIC=wire-transfers.events
+      - KAFKA_GROUP_ID=notification-group
+    depends_on:
+      - otel-collector
+      - kafka
+    networks:
+      - wire-transfer-net
+
+  # Analytics Service (Kafka Consumer)
+  analytics-service:
+    build: ./services/analytics-service
+    container_name: analytics-service
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_SERVICE_NAME=analytics-service
+      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - SERVICE_NAMESPACE=wire-transfer
+      - KAFKA_BROKERS=kafka:9092
+      - KAFKA_TOPIC=wire-transfers.events
+      - KAFKA_GROUP_ID=analytics-group
+    depends_on:
+      - otel-collector
+      - kafka
+    networks:
+      - wire-transfer-net
+
+  # Audit Service (Kafka Consumer)
+  audit-service:
+    build: ./services/audit-service
+    container_name: audit-service
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_SERVICE_NAME=audit-service
+      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - SERVICE_NAMESPACE=wire-transfer
+      - KAFKA_BROKERS=kafka:9092
+      - KAFKA_TOPIC=wire-transfers.events
+      - KAFKA_GROUP_ID=audit-group
+    depends_on:
+      - otel-collector
+      - kafka
     networks:
       - wire-transfer-net
 

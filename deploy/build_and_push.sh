@@ -24,7 +24,13 @@ SERVICES=(
   "wire-orchestrator"
   "auth-service"
   "fraud-service"
+  "compliance-service"
+  "account-service"
   "mainframe-api"
+  "payment-gateway"
+  "notification-service"
+  "analytics-service"
+  "audit-service"
 )
 
 cd ../services
