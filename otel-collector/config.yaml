@@ -23,7 +23,30 @@ processors:
         action: upsert
 
 exporters:
-  otlphttp:
+  otlphttp/traces:
+    endpoint: https://collect.observeinc.com/v2/otel
+    headers:
+      authorization: "Bearer ${OBSERVE_CUSTOMER_ID} ${OBSERVE_TOKEN}"
+      x-observe-target-package: "Tracing"
+    compression: zstd
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 300s
+  
+  otlphttp/logs:
+    endpoint: https://collect.observeinc.com/v2/otel
+    headers:
+      authorization: "Bearer ${OBSERVE_CUSTOMER_ID} ${OBSERVE_TOKEN}"
+    compression: zstd
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 300s
+  
+  otlphttp/metrics:
     endpoint: https://collect.observeinc.com/v2/otel
     headers:
       authorization: "Bearer ${OBSERVE_CUSTOMER_ID} ${OBSERVE_TOKEN}"
@@ -45,17 +68,17 @@ service:
     traces:
       receivers: [otlp]
       processors: [memory_limiter, batch, resource]
-      exporters: [otlphttp]
+      exporters: [otlphttp/traces]
     
     metrics:
       receivers: [otlp]
       processors: [memory_limiter, batch, resource]
-      exporters: [otlphttp]
+      exporters: [otlphttp/metrics]
     
     logs:
       receivers: [otlp]
       processors: [memory_limiter, batch, resource]
-      exporters: [otlphttp]
+      exporters: [otlphttp/logs]
   
   telemetry:
     logs:
