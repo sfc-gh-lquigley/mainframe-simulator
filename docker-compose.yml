@@ -162,6 +162,8 @@ services:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - MAINFRAME_URL=http://mainframe-api:8005
+      # Suppress WebClient HTTP client instrumentation since we manually instrument mainframe calls
+      - OTEL_INSTRUMENTATION_REACTOR_NETTY_ENABLED=false
     depends_on:
       - otel-collector
       - redis
