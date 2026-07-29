@@ -43,7 +43,7 @@ import json
 # Configuration
 OTEL_ENDPOINT = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4318")
 SERVICE_NAME = "wire-orchestrator"
-DEPLOYMENT_ENV = os.getenv("DEPLOYMENT_ENVIRONMENT", "wellsfargo-demo-prod")
+DEPLOYMENT_ENV = os.getenv("DEPLOYMENT_ENVIRONMENT", "banking-demo-prod")
 SERVICE_NAMESPACE = os.getenv("SERVICE_NAMESPACE", "wire-transfer")
 
 AUTH_SERVICE_URL = os.getenv("AUTH_SERVICE_URL", "http://auth-service:8001")
@@ -65,27 +65,45 @@ def setup_otel():
         "service.version": "1.0.0",
     })
     
+    # Get Observe token for authentication
+    observe_token = os.getenv("OBSERVE_TOKEN", "")
+    auth_header = {}
+    if observe_token:
+        auth_header = {"Authorization": f"Bearer {observe_token}"}
+    
     # Tracing
     tracer_provider = TracerProvider(resource=resource)
+    trace_headers = {**auth_header, "x-observe-target-package": "Tracing"}
     tracer_provider.add_span_processor(
-        BatchSpanProcessor(OTLPSpanExporter(endpoint=f"{OTEL_ENDPOINT}/v1/traces"))
+        BatchSpanProcessor(OTLPSpanExporter(
+            endpoint=f"{OTEL_ENDPOINT}/v1/traces",
+            headers=trace_headers
+        ))
     )
     trace.set_tracer_provider(tracer_provider)
     
     # Metrics
+    metric_headers = {**auth_header, "x-observe-target-package": "Metrics"}
     meter_provider = MeterProvider(
         resource=resource,
         metric_readers=[PeriodicExportingMetricReader(
-            OTLPMetricExporter(endpoint=f"{OTEL_ENDPOINT}/v1/metrics"),
+            OTLPMetricExporter(
+                endpoint=f"{OTEL_ENDPOINT}/v1/metrics",
+                headers=metric_headers
+            ),
             export_interval_millis=30000,
         )],
     )
     metrics.set_meter_provider(meter_provider)
     
     # Logging with OTel
+    log_headers = {**auth_header, "x-observe-target-package": "Host Explorer"}
     logger_provider = LoggerProvider(resource=resource)
     logger_provider.add_log_record_processor(
-        BatchLogRecordProcessor(OTLPLogExporter(endpoint=f"{OTEL_ENDPOINT}/v1/logs"))
+        BatchLogRecordProcessor(OTLPLogExporter(
+            endpoint=f"{OTEL_ENDPOINT}/v1/logs",
+            headers=log_headers
+        ))
     )
     
     # Configure Python logging to use OTel handler

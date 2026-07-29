@@ -118,16 +118,9 @@ View in Observe: Shows all service dependencies including mainframe as external 
 Full trace from API Gateway → Mainframe (~1.5-3s)
 
 ### Log-Trace Correlation
-```sql
--- Modern services (automatic trace_id)
-SELECT * FROM logs WHERE trace_id = 'abc123...';
-
--- Mainframe correlation (business TX ID)
-SELECT m.*, mf.*
-FROM logs m
-LEFT JOIN logs mf ON m.attributes:wire_transfer_id = mf.attributes:transaction_id
-WHERE m.trace_id = 'abc123...' AND mf.service_name = 'mainframe-api';
-```
+Use Observe's OPAL query language to correlate traces and logs:
+- Modern services automatically include `trace_id` in all log entries
+- Mainframe logs can be joined using business transaction ID (`wire_transfer_id`)
 
 ## Local Development
 

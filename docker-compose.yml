@@ -14,7 +14,7 @@ services:
     environment:
       - OBSERVE_CUSTOMER_ID=${OBSERVE_CUSTOMER_ID}
       - OBSERVE_TOKEN=${OBSERVE_TOKEN}
-      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - DEPLOYMENT_ENVIRONMENT=banking-demo-prod
     networks:
       - wire-transfer-net
 
@@ -59,7 +59,7 @@ services:
     environment:
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
       - OTEL_SERVICE_NAME=api-gateway
-      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - DEPLOYMENT_ENVIRONMENT=banking-demo-prod
       - SERVICE_NAMESPACE=wire-transfer
       - OBSERVE_TOKEN=${OBSERVE_TOKEN}
       - WIRE_ORCHESTRATOR_URL=http://wire-orchestrator:8000
@@ -80,7 +80,7 @@ services:
     environment:
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
       - OTEL_SERVICE_NAME=wire-orchestrator
-      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - DEPLOYMENT_ENVIRONMENT=banking-demo-prod
       - SERVICE_NAMESPACE=wire-transfer
       - OBSERVE_TOKEN=${OBSERVE_TOKEN}
       - AUTH_SERVICE_URL=http://auth-service:8001
@@ -106,7 +106,7 @@ services:
     environment:
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
       - OTEL_SERVICE_NAME=auth-service
-      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - DEPLOYMENT_ENVIRONMENT=banking-demo-prod
       - SERVICE_NAMESPACE=wire-transfer
       - OBSERVE_TOKEN=${OBSERVE_TOKEN}
     depends_on:
@@ -123,7 +123,7 @@ services:
     environment:
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
       - OTEL_SERVICE_NAME=fraud-service
-      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - DEPLOYMENT_ENVIRONMENT=banking-demo-prod
       - SERVICE_NAMESPACE=wire-transfer
       - OBSERVE_TOKEN=${OBSERVE_TOKEN}
     depends_on:
@@ -140,7 +140,7 @@ services:
     environment:
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
       - OTEL_SERVICE_NAME=compliance-service
-      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - DEPLOYMENT_ENVIRONMENT=banking-demo-prod
       - SERVICE_NAMESPACE=wire-transfer
       - OBSERVE_TOKEN=${OBSERVE_TOKEN}
     depends_on:
@@ -155,9 +155,8 @@ services:
     ports:
       - "8004:8004"
     environment:
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
       - OTEL_SERVICE_NAME=account-service
-      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
       - SERVICE_NAMESPACE=wire-transfer
       - OBSERVE_TOKEN=${OBSERVE_TOKEN}
       - REDIS_HOST=redis
@@ -188,7 +187,7 @@ services:
     environment:
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
       - OTEL_SERVICE_NAME=payment-gateway
-      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - DEPLOYMENT_ENVIRONMENT=banking-demo-prod
       - SERVICE_NAMESPACE=wire-transfer
       - OBSERVE_TOKEN=${OBSERVE_TOKEN}
     depends_on:
@@ -203,7 +202,7 @@ services:
     environment:
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
       - OTEL_SERVICE_NAME=notification-service
-      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - DEPLOYMENT_ENVIRONMENT=banking-demo-prod
       - SERVICE_NAMESPACE=wire-transfer
       - OBSERVE_TOKEN=${OBSERVE_TOKEN}
       - KAFKA_BROKERS=kafka:9092
@@ -222,7 +221,7 @@ services:
     environment:
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
       - OTEL_SERVICE_NAME=analytics-service
-      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - DEPLOYMENT_ENVIRONMENT=banking-demo-prod
       - SERVICE_NAMESPACE=wire-transfer
       - OBSERVE_TOKEN=${OBSERVE_TOKEN}
       - KAFKA_BROKERS=kafka:9092
@@ -241,7 +240,7 @@ services:
     environment:
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
       - OTEL_SERVICE_NAME=audit-service
-      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - DEPLOYMENT_ENVIRONMENT=banking-demo-prod
       - SERVICE_NAMESPACE=wire-transfer
       - OBSERVE_TOKEN=${OBSERVE_TOKEN}
       - KAFKA_BROKERS=kafka:9092

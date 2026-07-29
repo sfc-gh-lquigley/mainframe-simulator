@@ -24,9 +24,9 @@ processors:
 
 exporters:
   otlphttp/traces:
-    endpoint: https://collect.observeinc.com/v2/otel
+    endpoint: https://${OBSERVE_CUSTOMER_ID}.collect.observeinc.com/v2/otel
     headers:
-      authorization: "Bearer ${OBSERVE_CUSTOMER_ID} ${OBSERVE_TOKEN}"
+      authorization: "Bearer ${OBSERVE_TOKEN}"
       x-observe-target-package: "Tracing"
     compression: zstd
     retry_on_failure:
@@ -36,9 +36,9 @@ exporters:
       max_elapsed_time: 300s
   
   otlphttp/logs:
-    endpoint: https://collect.observeinc.com/v2/otel
+    endpoint: https://${OBSERVE_CUSTOMER_ID}.collect.observeinc.com/v2/otel
     headers:
-      authorization: "Bearer ${OBSERVE_CUSTOMER_ID} ${OBSERVE_TOKEN}"
+      authorization: "Bearer ${OBSERVE_TOKEN}"
     compression: zstd
     retry_on_failure:
       enabled: true
@@ -47,9 +47,9 @@ exporters:
       max_elapsed_time: 300s
   
   otlphttp/metrics:
-    endpoint: https://collect.observeinc.com/v2/otel
+    endpoint: https://${OBSERVE_CUSTOMER_ID}.collect.observeinc.com/v2/otel
     headers:
-      authorization: "Bearer ${OBSERVE_CUSTOMER_ID} ${OBSERVE_TOKEN}"
+      authorization: "Bearer ${OBSERVE_TOKEN}"
     compression: zstd
     retry_on_failure:
       enabled: true
