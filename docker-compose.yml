@@ -48,6 +48,29 @@ services:
     networks:
       - wire-transfer-net
 
+  # API Gateway (Front door)
+  api-gateway:
+    build:
+      context: ./services
+      dockerfile: api-gateway/Dockerfile
+    container_name: api-gateway
+    ports:
+      - "9000:9000"
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_SERVICE_NAME=api-gateway
+      - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
+      - SERVICE_NAMESPACE=wire-transfer
+      - OBSERVE_TOKEN=${OBSERVE_TOKEN}
+      - WIRE_ORCHESTRATOR_URL=http://wire-orchestrator:8000
+      - RATE_LIMIT_PER_SECOND=100
+      - REQUEST_TIMEOUT_SECONDS=60
+    depends_on:
+      - otel-collector
+      - wire-orchestrator
+    networks:
+      - wire-transfer-net
+
   # Wire Orchestrator
   wire-orchestrator:
     build: ./services/wire-orchestrator
@@ -59,6 +82,7 @@ services:
       - OTEL_SERVICE_NAME=wire-orchestrator
       - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
       - SERVICE_NAMESPACE=wire-transfer
+      - OBSERVE_TOKEN=${OBSERVE_TOKEN}
       - AUTH_SERVICE_URL=http://auth-service:8001
       - FRAUD_SERVICE_URL=http://fraud-service:8002
       - COMPLIANCE_SERVICE_URL=http://compliance-service:8003
@@ -84,6 +108,7 @@ services:
       - OTEL_SERVICE_NAME=auth-service
       - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
       - SERVICE_NAMESPACE=wire-transfer
+      - OBSERVE_TOKEN=${OBSERVE_TOKEN}
     depends_on:
       - otel-collector
     networks:
@@ -100,6 +125,7 @@ services:
       - OTEL_SERVICE_NAME=fraud-service
       - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
       - SERVICE_NAMESPACE=wire-transfer
+      - OBSERVE_TOKEN=${OBSERVE_TOKEN}
     depends_on:
       - otel-collector
     networks:
@@ -116,6 +142,7 @@ services:
       - OTEL_SERVICE_NAME=compliance-service
       - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
       - SERVICE_NAMESPACE=wire-transfer
+      - OBSERVE_TOKEN=${OBSERVE_TOKEN}
     depends_on:
       - otel-collector
     networks:
@@ -132,6 +159,7 @@ services:
       - OTEL_SERVICE_NAME=account-service
       - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
       - SERVICE_NAMESPACE=wire-transfer
+      - OBSERVE_TOKEN=${OBSERVE_TOKEN}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - MAINFRAME_URL=http://mainframe-api:8005
@@ -162,6 +190,7 @@ services:
       - OTEL_SERVICE_NAME=payment-gateway
       - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
       - SERVICE_NAMESPACE=wire-transfer
+      - OBSERVE_TOKEN=${OBSERVE_TOKEN}
     depends_on:
       - otel-collector
     networks:
@@ -176,6 +205,7 @@ services:
       - OTEL_SERVICE_NAME=notification-service
       - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
       - SERVICE_NAMESPACE=wire-transfer
+      - OBSERVE_TOKEN=${OBSERVE_TOKEN}
       - KAFKA_BROKERS=kafka:9092
       - KAFKA_TOPIC=wire-transfers.events
       - KAFKA_GROUP_ID=notification-group
@@ -194,6 +224,7 @@ services:
       - OTEL_SERVICE_NAME=analytics-service
       - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
       - SERVICE_NAMESPACE=wire-transfer
+      - OBSERVE_TOKEN=${OBSERVE_TOKEN}
       - KAFKA_BROKERS=kafka:9092
       - KAFKA_TOPIC=wire-transfers.events
       - KAFKA_GROUP_ID=analytics-group
@@ -212,12 +243,27 @@ services:
       - OTEL_SERVICE_NAME=audit-service
       - DEPLOYMENT_ENVIRONMENT=wellsfargo-demo-local
       - SERVICE_NAMESPACE=wire-transfer
+      - OBSERVE_TOKEN=${OBSERVE_TOKEN}
       - KAFKA_BROKERS=kafka:9092
       - KAFKA_TOPIC=wire-transfers.events
       - KAFKA_GROUP_ID=audit-group
     depends_on:
       - otel-collector
       - kafka
+    networks:
+      - wire-transfer-net
+
+  # Load Generator (Traffic simulation)
+  load-generator:
+    build: ./services/load-generator
+    container_name: load-generator
+    environment:
+      - TARGET_URL=http://api-gateway:9000/wire-transfer
+      - REQUESTS_PER_MINUTE_MIN=10
+      - REQUESTS_PER_MINUTE_MAX=20
+      - ACCOUNT_POOL_SIZE=50
+    depends_on:
+      - api-gateway
     networks:
       - wire-transfer-net
 

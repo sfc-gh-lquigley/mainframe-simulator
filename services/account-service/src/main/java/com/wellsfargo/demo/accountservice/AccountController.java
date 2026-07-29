@@ -1,7 +1,11 @@
 package com.wellsfargo.demo.accountservice;
 
+import io.opentelemetry.api.GlobalOpenTelemetry;
 import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanKind;
 import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.context.Scope;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +25,7 @@ public class AccountController {
     
     private static final Logger log = LoggerFactory.getLogger(AccountController.class);
     private static final Random random = new Random();
+    private static final Tracer tracer = GlobalOpenTelemetry.getTracer("account-service");
     
     @Autowired
     private RedisTemplate<String, String> redisTemplate;
@@ -76,7 +81,16 @@ public class AccountController {
                     wireTransferId, accountNumber);
             
             // Call mainframe
-            try {
+            Span mainframeSpan = tracer.spanBuilder("mainframe-api")
+                    .setSpanKind(SpanKind.CLIENT)
+                    .setAttribute("peer.service", "mainframe-api")
+                    .setAttribute("db.system", "cics")
+                    .setAttribute("db.name", "mainframe")
+                    .setAttribute("db.operation", "query-account")
+                    .setAttribute("db.statement", "CICS EXEC ACCTQRY ACCOUNT=" + accountNumber)
+                    .startSpan();
+            
+            try (Scope scope = mainframeSpan.makeCurrent()) {
                 Map<String, Object> mainframeRequest = Map.of(
                         "transaction_id", wireTransferId,
                         "customer_id", customerId,
@@ -100,10 +114,13 @@ public class AccountController {
                     
                     log.info("Mainframe query successful: wire_transfer_id={} balance={}",
                             wireTransferId, balance);
+                    mainframeSpan.setStatus(StatusCode.OK);
                 } else {
                     log.error("Mainframe query failed: wire_transfer_id={} error={}",
                             wireTransferId, mainframeResponse.get("message"));
+                    mainframeSpan.setStatus(StatusCode.ERROR, "Mainframe query failed");
                     span.setStatus(StatusCode.ERROR, "Mainframe query failed");
+                    mainframeSpan.end();
                     return Map.of(
                             "status", "error",
                             "message", "Mainframe query failed",
@@ -113,12 +130,17 @@ public class AccountController {
             } catch (Exception e) {
                 log.error("Mainframe call exception: wire_transfer_id={} error={}",
                         wireTransferId, e.getMessage(), e);
+                mainframeSpan.setStatus(StatusCode.ERROR, "Mainframe timeout");
+                mainframeSpan.recordException(e);
+                mainframeSpan.end();
                 span.setStatus(StatusCode.ERROR, "Mainframe timeout");
                 return Map.of(
                         "status", "error",
                         "message", "Mainframe timeout",
                         "wire_transfer_id", wireTransferId
                 );
+            } finally {
+                mainframeSpan.end();
             }
         }
         
